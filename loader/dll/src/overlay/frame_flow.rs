@@ -217,6 +217,7 @@ impl FrameFlow {
         };
         let (width, height) = self.targets.size();
         if width == 0 || height == 0 {
+            curia::info!("DEBUG overlay surface size gate", { width, height, surface: "full" });
             return None;
         }
         let (back_buffer, target) = match ChainTargets::wrapped(&device.device, on12, chain) {
@@ -262,6 +263,7 @@ impl FrameFlow {
         let device = self.device.as_ref()?;
         let (width, height) = self.targets.size();
         if width == 0 || height == 0 {
+            curia::info!("DEBUG overlay surface size gate", { width, height, surface: "waiting" });
             return None;
         }
         let format = self.targets.format();
@@ -290,11 +292,23 @@ impl FrameFlow {
     /// be 0, and a failure keeps the old buffers), given to the window service.
     pub fn after_resize(&mut self, state: &LoaderState, chain: &IDXGISwapChain) -> AmmlSize {
         // SAFETY: the chain is live for the ResizeBuffers that called this.
+        let mut desc_ok = false;
         if let Ok(desc) = unsafe { chain.GetDesc() } {
+            desc_ok = true;
+            curia::info!("DEBUG overlay after_resize GetDesc", {
+                width: desc.Width,
+                height: desc.Height,
+                buffers: desc.BufferCount,
+            });
             self.targets.set_desc(&desc);
         }
         self.target_warned = false;
         let (width, height) = self.targets.size();
+        curia::info!("DEBUG overlay after_resize targets.size", {
+            width,
+            height,
+            desc_ok,
+        });
         let size = AmmlSize { width, height };
         state.window().set_buffer(size);
         size
